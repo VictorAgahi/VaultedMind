@@ -23,7 +23,7 @@ spec:
         - name: ghcr-login
       initContainers:
       - name: migrations
-        image: ghcr.io/victoragahi/vault-backend:51fb902cc5724fca7d4140502d9f3743047fe49d
+        image: ghcr.io/victoragahi/vault-backend:81ae5d367f1b99a59a276f358507b70e5872ec3c
         imagePullPolicy: Always
         securityContext:
           allowPrivilegeEscalation: false
@@ -50,7 +50,7 @@ spec:
           value: vaultedmind_db
       containers:
       - name: backend
-        image: ghcr.io/victoragahi/vault-backend:51fb902cc5724fca7d4140502d9f3743047fe49d
+        image: ghcr.io/victoragahi/vault-backend:81ae5d367f1b99a59a276f358507b70e5872ec3c
         securityContext:
           allowPrivilegeEscalation: false
           capabilities:
