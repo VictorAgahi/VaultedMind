@@ -171,6 +171,8 @@ jobs:
           tags: |
             ghcr.io/${{ steps.prepare.outputs.owner }}/vault-backend:latest
             ghcr.io/${{ steps.prepare.outputs.owner }}/vault-backend:${{ github.sha }}
+          # Etiquette exigee par Kamal 2 (deploiement depuis proxmox-ops).
+          labels: service=vault-backend
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
