@@ -25,6 +25,11 @@ const sections = [
       "VaultedMind applique une approche de sécurité en profondeur (Defense in Depth). " +
       "Toutes les données utilisateurs sont chiffrées en AES-256 avant persistance. " +
       "Notre infrastructure est conforme aux standards OWASP Top 10 et RGPD. " +
+      "Les services tournent dans des conteneurs Docker déployés avec Kamal 2 sur une machine virtuelle dédiée. " +
+      "Le trafic public passe par un Cloudflare Tunnel (connexion sortante uniquement, aucun port entrant ouvert) et le TLS est terminé chez Cloudflare. " +
+      "La base PostgreSQL tourne dans un conteneur joignable uniquement sur le réseau Docker privé de l'application ; " +
+      "ses sauvegardes sont chiffrées et effectuées chaque nuit. " +
+      "Les secrets sont injectés en variables d'environnement au déploiement depuis un coffre chiffré. " +
       "Nous effectuons des audits réguliers et des tests de pénétration pour maintenir un niveau de sécurité maximal.",
   },
   {
@@ -54,7 +59,7 @@ const sections = [
   },
 ];
 
-const stack = ["AES-256 E2E", "OWASP Top 10", "RGPD", "TLS 1.3", "CSP", "HSTS", "K3s + Traefik", "Cert-Manager"];
+const stack = ["AES-256 E2E", "OWASP Top 10", "RGPD", "TLS 1.3", "CSP", "HSTS", "Docker + Kamal 2", "Cloudflare Tunnel"];
 
 export default function SecurityPolicyClient() {
   return (
@@ -88,7 +93,7 @@ export default function SecurityPolicyClient() {
         </Typography>
 
         <Typography variant="body2" color="text.secondary" sx={{ mb: 4 }}>
-          Dernière mise à jour : Mai 2026 · Conforme RFC 9116 (security.txt)
+          Dernière mise à jour : Décembre 2026 · Conforme RFC 9116 (security.txt)
         </Typography>
 
         {/* Tech stack badges */}

@@ -75,7 +75,7 @@ jobs:
           build-args: |
             NEXT_PUBLIC_BACKEND_URL=${{ secrets.NEXT_PUBLIC_BACKEND_URL }}
             NEXT_PUBLIC_VAPID_PUBLIC_KEY=${{ secrets.NEXT_PUBLIC_VAPID_PUBLIC_KEY }}
-          # Etiquette exigee par Kamal 2 (deploiement depuis proxmox-ops).
+          # Etiquette exigee par Kamal 2 (deploiement).
           labels: service=vault-frontend
           cache-from: type=gha
           cache-to: type=gha,mode=max

@@ -22,28 +22,29 @@ VaultedMind is built on a Zero Trust Architecture. Your data is never stored in 
 
 ```mermaid
 graph TD
-    User((User)) -->|HTTPS/TLS 1.3| Ingress[Traefik Ingress]
-    Ingress -->|Rate Limited| FE[Next.js Frontend]
-    FE -->|API Calls| BE[NestJS Backend]
+    User((User)) -->|HTTPS/TLS 1.3| CF[Cloudflare edge - TLS termination]
+    CF -->|Cloudflare Tunnel, outbound only| FE[Next.js Frontend]
+    CF -->|Cloudflare Tunnel, outbound only| BE[NestJS Backend]
+    FE -->|API Calls| BE
     BE -->|AES-256-GCM| DB[(PostgreSQL)]
-    
-    subgraph "Kubernetes Private Network"
+
+    subgraph "Dedicated VM - Docker containers deployed with Kamal 2"
+    FE
     BE
+    subgraph "Private Docker network"
     DB
     end
-    
-    subgraph "Isolation Policies"
-    BE -.-|Only FE allowed| BE
-    DB -.-|Only BE allowed| DB
     end
 ```
 
 ### Key Security Features
 - **At-Rest Encryption**: Every log and custom field is encrypted using AES-256-GCM before hitting the database.
 - **Blind Indexing**: User emails are hashed and indexed separately to allow secure lookups without exposing raw PII.
-- **Network Isolation**: Kubernetes NetworkPolicies ensure that only the backend can talk to the database, and only the frontend can talk to the backend.
+- **No Open Inbound Port**: Public traffic reaches the app through a Cloudflare Tunnel (outbound connection only); TLS is terminated at Cloudflare.
+- **Network Isolation**: PostgreSQL runs in a container reachable only on the app's private Docker network.
+- **Encrypted Backups**: Database dumps are encrypted and backed up nightly.
 - **Brute-Force Protection**: Strict rate-limiting on authentication endpoints.
-- **Hardened Headers**: HSTS, CSP, and X-Frame-Options enforced at the Ingress level.
+- **Hardened Headers**: CSP and X-Frame-Options set by the frontend (Next.js headers), HSTS and related headers set by the API (Helmet).
 
 ---
 
