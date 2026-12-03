@@ -10,7 +10,7 @@ VaultedMind is a high-security, full-stack application designed to track mental 
 [![Backend: NestJS](https://img.shields.io/badge/Backend-NestJS-red.svg)](https://nestjs.com/)
 [![Frontend: Next.js](https://img.shields.io/badge/Frontend-Next.js-black.svg)](https://nextjs.org/)
 [![Security: AES--256](https://img.shields.io/badge/Security-AES--256--GCM-blue.svg)]()
-[![Infrastructure: Kubernetes](https://img.shields.io/badge/Infrastructure-Kubernetes-blue.svg)](https://kubernetes.io/)
+[![Infrastructure: Docker](https://img.shields.io/badge/Infrastructure-Docker-blue.svg)](https://www.docker.com/)
 
 ---
 
@@ -53,7 +53,6 @@ graph TD
 vault-projet/
 ├── vault-back/           # NestJS Backend (Domain-Driven Design)
 ├── vault-front/           # Next.js Frontend (Premium UI/UX)
-├── k8s/                   # Kubernetes Manifests (ArgoCD & Kustomize)
 ├── docker-compose.yml     # Local Development Orchestration
 └── .github/workflows/     # Automated CI/CD Pipelines
 ```
@@ -96,7 +95,7 @@ Access the app at http://localhost:3000.
 | :--- | :--- |
 | **Frontend** | Next.js 15, MUI v6, TypeScript |
 | **Backend** | NestJS, TypeORM, PostgreSQL |
-| **DevOps** | Docker, K3s, ArgoCD, Traefik |
+| **DevOps** | Docker, Kamal, GitHub Actions |
 
 ---
 
