@@ -6,7 +6,7 @@ The secure engine of VaultedMind, built with NestJS and focused on cryptographic
 
 ### 1. Data Encryption (AES-256-GCM)
 The core of our privacy model. We use AES-256-GCM with a unique Initialization Vector (IV) for every record.
-- **Keys**: Managed via environment variables in production (K8s Secrets).
+- **Keys**: Managed via environment variables in production (injected at deploy time from an encrypted store).
 - **Scope**: User journals, custom field names, and field values are all encrypted at rest.
 
 ### 2. PII Anonymization (Blind Indexing)

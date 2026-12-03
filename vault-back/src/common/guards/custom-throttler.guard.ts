@@ -10,7 +10,7 @@ type TrackedRequest = {
 
 /**
  * Resolves the real client IP.
- * Behind Cloudflare Tunnel + Traefik, req.ip is the proxy address (shared by every user)
+ * Behind Cloudflare Tunnel and the reverse proxy, req.ip is the proxy address (shared by every user)
  * or a client-controlled X-Forwarded-For entry. TRUSTED_CLIENT_IP_HEADER (e.g. cf-connecting-ip)
  * names a header set by the edge proxy; only enable it when the origin is unreachable directly.
  */
