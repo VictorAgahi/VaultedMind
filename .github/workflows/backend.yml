@@ -171,5 +171,16 @@ jobs:
             ghcr.io/${{ steps.prepare.outputs.owner }}/vault-backend:${{ github.sha }}
           # Etiquette exigee par Kamal 2 (deploiement).
           labels: service=vault-backend
+          provenance: false
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+      # Retention : 10 dernieres images (provenance: false ci-dessus = une version GHCR par image, sinon l'action,
+      # qui compte des versions, separerait une image de ses sous-manifestes). En echec : n'empeche pas le deploiement.
+      - name: Retention GHCR (10 dernieres images)
+        continue-on-error: true
+        uses: actions/delete-package-versions@e5bc658cc4c965c472efe991f8beea3981499c55 # v5.0.0
+        with:
+          package-name: vault-backend
+          package-type: container
+          min-versions-to-keep: 10
