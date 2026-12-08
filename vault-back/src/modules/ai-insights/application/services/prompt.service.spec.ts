@@ -231,6 +231,33 @@ describe('PromptService', () => {
       expect(prompt).toContain("Ce qui mérite d'être observé");
     });
   });
+  describe('sensitive journal data', () => {
+    it('tells every agent to analyse sensitive fields instead of refusing', () => {
+      const prompts = [
+        service.generateAnalysisBriefPrompt(
+          InsightType.DAILY_SUMMARY,
+          baseParams,
+        ),
+        service.generateCorrelationPrompt(baseParams),
+        service.generateContextInterpretationPrompt(baseParams),
+        service.generatePredictionPrompt(baseParams, baseEvidence),
+        service.generateQualityGatePrompt(baseParams, baseEvidence),
+        service.generateInsightNarrativePrompt(
+          InsightType.DAILY_SUMMARY,
+          baseParams,
+          null,
+          baseEvidence,
+        ),
+      ];
+
+      for (const prompt of prompts) {
+        expect(prompt).toContain('TRAITEMENT DES DONNÉES SENSIBLES DU JOURNAL');
+        expect(prompt).toContain("Ne refuse jamais l'analyse");
+        expect(prompt).not.toContain('arrête toute analyse');
+      }
+    });
+  });
+
   describe('engine-computed correlation brief', () => {
     const engineEvidence: AgentEvidenceBundle = {
       ...baseEvidence,

@@ -1,4 +1,7 @@
-import { SAFETY_GUIDELINES } from '../../domain/services/safety-guidelines.js';
+import {
+  SAFETY_GUIDELINES,
+  SENSITIVE_DATA_GUIDELINES,
+} from '../../domain/services/safety-guidelines.js';
 import { Injectable } from '@nestjs/common';
 import { subjectBlock } from '../../domain/services/subject-prompt.js';
 import type { TrackedSubject } from '../../../signals/domain/tracked-subject.js';
@@ -114,7 +117,9 @@ Produit exactement ce plan, avec des puces courtes et pertinentes :
 ## Ce qu'il ne faut pas conclure
 ## Pistes de lecture pour le second agent (Suggestions d'explications psychologiques ou comportementales pour guider le second agent)
 
-Le contenu doit rester prudent, factuel, et centré sur les éléments soutenus par les données.`;
+Le contenu doit rester prudent, factuel, et centré sur les éléments soutenus par les données.
+
+${SENSITIVE_DATA_GUIDELINES}`;
   }
 
   // ════════════════════════════════════════════════════════════════════════════
@@ -168,7 +173,9 @@ FORMAT DE SORTIE (respecte EXACTEMENT cette structure) :
 ## Signaux notes-données
 ## Résumé des corrélations les plus fiables (top 5 avec niveau de confiance)
 
-Réponds en français. Sois rigoureux. N'invente rien qui n'est pas soutenu par les données.`;
+Réponds en français. Sois rigoureux. N'invente rien qui n'est pas soutenu par les données.
+
+${SENSITIVE_DATA_GUIDELINES}`;
   }
 
   // ════════════════════════════════════════════════════════════════════════════
@@ -336,6 +343,7 @@ INSTRUCTIONS PRÉCISES :
    - Quels éléments doivent absolument apparaître dans le résumé final ?
    - Quels éléments doivent être atténués ou supprimés ?
    - Quel ton adopter (prudent, encourageant, alertant) ?
+   - Un insight portant sur des données sensibles (idées noires, humeur basse) n'est jamais "risqué" pour cette seule raison : ne demande pas de le supprimer s'il est soutenu par les données.
 
 FORMAT DE SORTIE :
 ## Vérification des faits (OK / ⚠️ problème identifié)
@@ -346,7 +354,9 @@ FORMAT DE SORTIE :
 ## Top 3 insights les plus risqués
 ## Recommandations pour l'agent de synthèse finale
 
-Réponds en français. Sois impitoyable sur la rigueur.`;
+Réponds en français. Sois impitoyable sur la rigueur.
+
+${SENSITIVE_DATA_GUIDELINES}`;
   }
 
   // ════════════════════════════════════════════════════════════════════════════
