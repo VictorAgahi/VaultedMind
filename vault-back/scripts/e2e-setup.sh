@@ -42,8 +42,9 @@ echo -e "${GREEN}[E2E Setup] Migrations completed!${NC}"
 
 echo -e "${GREEN}[E2E Setup] All prerequisites ready! Starting E2E tests...${NC}"
 
-# Run E2E tests (Jest manages app lifecycle via TestClient)
-yarn test:e2e
+# Run E2E tests (Jest manages app lifecycle via TestClient). Migrations already ran above: the app must not run them
+# again at each start (migrationsRun, src/config/database.config.ts).
+DB_MIGRATIONS_RUN=false yarn test:e2e
 TEST_RESULT=$?
 
 exit $TEST_RESULT
