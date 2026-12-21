@@ -13,7 +13,9 @@ export default registerAs('database', () => ({
   // run against an outdated schema (2026-12-21: login 200 then /auth/me 401). If a migration fails, the container does
   // not start and the Kamal deploy is rolled back while the previous release keeps serving.
   // Set DB_MIGRATIONS_RUN=false to disable (tests, troubleshooting).
-  migrations: ['dist/database/migrations/*.js'],
-  migrationsRun: process.env.DB_MIGRATIONS_RUN !== 'false',
+  // Migration files are only loaded when they run: loading them slows every start (e2e tests boot the app many times).
+  ...(process.env.DB_MIGRATIONS_RUN !== 'false'
+    ? { migrations: ['dist/database/migrations/*.js'], migrationsRun: true }
+    : {}),
   logging: process.env.NODE_ENV === 'development',
 }));
