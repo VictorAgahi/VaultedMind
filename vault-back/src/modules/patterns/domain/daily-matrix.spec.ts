@@ -4,8 +4,10 @@ import type { SignalView } from '../../signals/domain/signal-view.js';
 import {
   buildDailyMatrix,
   fieldColumnKey,
+  fieldIdOfKey,
   type MatrixDayInput,
   type MatrixField,
+  valueColumnKey,
 } from './daily-matrix.js';
 
 const fields: MatrixField[] = [
@@ -159,5 +161,90 @@ describe('buildDailyMatrix', () => {
     expect(byKey.get('person_p1_tone')?.values).toEqual([null, 2]);
     expect(byKey.get('person_p1_present')?.kind).toBe('binary');
     expect(byKey.get('word_count')?.category).toBe('language');
+  });
+});
+
+describe('buildDailyMatrix with a multi-select field', () => {
+  const multi: MatrixField = {
+    id: 'm',
+    name: 'Symptomes',
+    fieldType: FieldType.MULTI_SELECT,
+    isActive: true,
+    optionsOrder: ['Stress', 'Insomnie', 'Fatigue'],
+  };
+
+  it('should build one binary predictor column per option', () => {
+    // Arrange
+    const logs = [
+      day('2026-03-01', { m: '["Stress","Insomnie"]' }),
+      day('2026-03-02', { m: '["Fatigue"]' }),
+      day('2026-03-03', { n: '3' }),
+    ];
+
+    // Act
+    const matrix = buildDailyMatrix(logs, [multi], signalContext());
+
+    // Assert
+    const byKey = new Map(matrix.columns.map((c) => [c.key, c]));
+    expect(byKey.has(fieldColumnKey('m'))).toBe(false);
+    expect(byKey.get(valueColumnKey('m', 'Stress'))).toMatchObject({
+      kind: 'binary',
+      label: 'Symptomes : Stress',
+      fieldId: 'm',
+      values: [1, 0, null],
+    });
+    expect(byKey.get(valueColumnKey('m', 'Insomnie'))?.values).toEqual([
+      1,
+      0,
+      null,
+    ]);
+    expect(byKey.get(valueColumnKey('m', 'Fatigue'))?.values).toEqual([
+      0,
+      1,
+      null,
+    ]);
+    expect(
+      byKey.get(valueColumnKey('m', 'Stress'))?.targetOnly,
+    ).toBeUndefined();
+  });
+
+  it('should not duplicate a column when a value target names an option', () => {
+    // Arrange
+    const logs = [day('2026-03-01', { m: '["Stress"]' })];
+
+    // Act
+    const matrix = buildDailyMatrix(logs, [multi], signalContext(), [
+      { fieldId: 'm', value: 'Stress' },
+    ]);
+
+    // Assert
+    const keys = matrix.columns.map((c) => c.key);
+    expect(
+      keys.filter((k) => k === valueColumnKey('m', 'Stress')),
+    ).toHaveLength(1);
+  });
+
+  it('should add a target-only column for a value that is no longer an option', () => {
+    // Arrange
+    const logs = [day('2026-03-01', { m: '["Ancien","Stress"]' })];
+
+    // Act
+    const matrix = buildDailyMatrix(logs, [multi], signalContext(), [
+      { fieldId: 'm', value: 'Ancien' },
+    ]);
+
+    // Assert
+    const column = matrix.columns.find(
+      (c) => c.key === valueColumnKey('m', 'Ancien'),
+    );
+    expect(column).toMatchObject({ targetOnly: true, values: [1] });
+  });
+});
+
+describe('fieldIdOfKey', () => {
+  it('should return the field id for a field key and a value key', () => {
+    expect(fieldIdOfKey(fieldColumnKey('abc'))).toBe('abc');
+    expect(fieldIdOfKey(valueColumnKey('abc', 'Stress'))).toBe('abc');
+    expect(fieldIdOfKey('language:wordCount')).toBeNull();
   });
 });

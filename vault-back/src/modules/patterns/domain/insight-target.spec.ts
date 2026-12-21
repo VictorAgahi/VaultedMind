@@ -18,6 +18,12 @@ const fields: TargetableField[] = [
   { id: 'd', isActive: true, fieldType: FieldType.STRING },
   { id: 'e', isActive: false, fieldType: FieldType.NUMBER },
   { id: 'f', isActive: true, fieldType: FieldType.DATE },
+  {
+    id: 'g',
+    isActive: true,
+    fieldType: FieldType.MULTI_SELECT,
+    optionsOrder: ['x', 'y'],
+  },
 ];
 
 describe('findTargetProblems', () => {
@@ -122,5 +128,31 @@ describe('findTargetProblems with values and neutral targets', () => {
     expect(isTargetUsable(scale, fields[0])).toBe(true);
     expect(isTargetUsable(scale, fields[4])).toBe(false);
     expect(isTargetUsable(scale, undefined)).toBe(false);
+  });
+});
+
+describe('findTargetProblems with a multi-select field', () => {
+  it('should accept an option as a target value', () => {
+    // Arrange
+    const targets: InsightTarget[] = [
+      { fieldId: 'g', direction: 'NEUTRAL', value: 'x' },
+    ];
+
+    // Act
+    const problems = findTargetProblems(targets, fields);
+
+    // Assert
+    expect(problems).toEqual([]);
+  });
+
+  it('should reject a multi-select field used as a scale', () => {
+    // Arrange
+    const targets: InsightTarget[] = [{ fieldId: 'g', direction: 'NEUTRAL' }];
+
+    // Act
+    const problems = findTargetProblems(targets, fields);
+
+    // Assert
+    expect(problems).toHaveLength(1);
   });
 });

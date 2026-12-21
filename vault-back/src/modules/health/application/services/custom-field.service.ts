@@ -28,6 +28,12 @@ import {
 
 const HOURLY_OPTION = 'isHourly';
 
+function hasChoiceOptions(field: Pick<CustomField, 'optionsOrder'>): boolean {
+  return (field.optionsOrder ?? []).some(
+    (option) => option.trim() !== '' && option !== HOURLY_OPTION,
+  );
+}
+
 interface UnitSubject {
   name: string;
   max?: number | null;
@@ -85,6 +91,14 @@ export class CustomFieldService {
     this.logger.log(
       `Creating custom field: ${field.name} for user: ${field.userId}`,
     );
+    if (
+      field.fieldType === FieldType.MULTI_SELECT &&
+      !hasChoiceOptions(field)
+    ) {
+      throw new BadRequestException(
+        'A multi-select field needs at least one option',
+      );
+    }
     if (!field.appleWatchMetric) {
       return this.customFieldRepository.saveDomain(field);
     }
@@ -212,6 +226,25 @@ export class CustomFieldService {
       );
     }
     return this.customFieldRepository.updateDomain(id, updates);
+  }
+
+  /** Turns a text field with a list of options into a multi-select field, keeping its history. */
+  async convertToMultiSelect(
+    id: string,
+    requestingUserId: string,
+  ): Promise<CustomField> {
+    const current = await this.findById(id, requestingUserId);
+    if (current.fieldType === FieldType.MULTI_SELECT) return current;
+    if (!hasChoiceOptions(current)) {
+      throw new BadRequestException(
+        'Only a text field with a list of options can become multi-select',
+      );
+    }
+    const rewritten = await this.customFieldRepository.convertToMultiSelect(id);
+    this.logger.log(
+      `Converted field ${id} to multi-select (${rewritten} values rewritten)`,
+    );
+    return this.customFieldRepository.findDomainById(id);
   }
 
   async deleteField(id: string, requestingUserId: string): Promise<void> {

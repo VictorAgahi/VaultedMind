@@ -53,7 +53,7 @@ export const ValueDistributionChart: React.FC<ValueDistributionChartProps> = ({
     <ChartCard
       title="Répartition"
       subtitle="Les valeurs qui reviennent le plus souvent."
-      help="Nombre de jours pour chaque valeur du champ choisi. Les 8 valeurs les plus fréquentes sont affichées."
+      help="Nombre de jours pour chaque valeur du champ choisi. Les 8 valeurs les plus fréquentes sont affichées. Pour une sélection multiple, chaque option cochée compte pour un jour : les parts ne s'additionnent pas à 100 %."
       controls={
         <FormControl size="small" fullWidth>
           <InputLabel>Champ</InputLabel>

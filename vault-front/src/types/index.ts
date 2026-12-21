@@ -6,6 +6,8 @@ export interface UserPreferences {
   quickCheckinFieldId?: string;
   aiIncludeNotes: boolean;
   insightsV2Enabled?: boolean;
+  /** L'utilisateur a déjà répondu à la proposition unique de passer ses champs à choix en sélection multiple. */
+  multiSelectPromptDone?: boolean;
   people?: Person[];
   trackedSubject?: TrackedSubject;
   customSignals?: CustomSignal[];
@@ -134,6 +136,8 @@ export enum FieldType {
   NUMBER = 'NUMBER',
   BOOLEAN = 'BOOLEAN',
   DATE = 'DATE',
+  /** Plusieurs options de la liste peuvent être choisies le même jour. */
+  MULTI_SELECT = 'MULTI_SELECT',
 }
 
 export enum AppleWatchMetric {

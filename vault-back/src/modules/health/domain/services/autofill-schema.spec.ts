@@ -120,3 +120,25 @@ describe('buildAutofillSchema clock time', () => {
     expect(valueSchema.description).toContain('23.5');
   });
 });
+
+describe('buildAutofillSchema multi-select', () => {
+  it('should type a MULTI_SELECT field as an array of options', () => {
+    // Arrange
+    const field: AutofillSchemaField = {
+      id: '55555555-5555-5555-5555-555555555555',
+      name: 'Symptomes',
+      fieldType: FieldType.MULTI_SELECT,
+      optionsOrder: ['Stress', 'Insomnie'],
+    };
+
+    // Act
+    const schema = buildAutofillSchema([field]);
+
+    // Assert
+    const property = schema.properties[autofillPropertyName(field.id)];
+    expect(property.properties.value.anyOf[0]).toMatchObject({
+      type: 'array',
+      items: { type: 'string', enum: ['Stress', 'Insomnie'] },
+    });
+  });
+});

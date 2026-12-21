@@ -1,4 +1,5 @@
 import { FieldType } from '../../health/domain/enums/field-type.enum.js';
+import { parseMultiSelectValue } from '../../health/domain/services/multi-select-value.js';
 import {
   effectiveConstruct,
   type ConstructFieldSource,
@@ -66,11 +67,15 @@ export function fieldColumnKey(fieldId: string): string {
   return `${FIELD_COLUMN_PREFIX}${fieldId}`;
 }
 
-/** Id of the custom field behind a predictor key ("field:<id>"), null for any other column. */
+/**
+ * Id of the custom field behind a column key ("field:<id>" or "field:<id>=<value>"),
+ * null for any other column. Field ids never contain "=".
+ */
 export function fieldIdOfKey(key: string): string | null {
-  return key.startsWith(FIELD_COLUMN_PREFIX)
-    ? key.slice(FIELD_COLUMN_PREFIX.length)
-    : null;
+  if (!key.startsWith(FIELD_COLUMN_PREFIX)) return null;
+  const rest = key.slice(FIELD_COLUMN_PREFIX.length);
+  const separator = rest.indexOf('=');
+  return separator === -1 ? rest : rest.slice(0, separator);
 }
 
 const DAY_MS = 86_400_000;
@@ -100,14 +105,20 @@ function parseFieldValue(
   return position >= 0 ? position : null;
 }
 
+function hasOptions(field: MatrixField): boolean {
+  return (field.optionsOrder?.length ?? 0) > 0;
+}
+
+function isMultiSelectField(field: MatrixField): boolean {
+  return field.fieldType === FieldType.MULTI_SELECT;
+}
+
+/** Multi-select fields are read through one yes/no column per option, not as a single column. */
 function isUsableField(field: MatrixField): boolean {
   if (!field.isActive) return false;
   if (field.fieldType === FieldType.NUMBER) return true;
   if (field.fieldType === FieldType.BOOLEAN) return true;
-  return (
-    field.fieldType === FieldType.STRING &&
-    (field.optionsOrder?.length ?? 0) > 0
-  );
+  return field.fieldType === FieldType.STRING && hasOptions(field);
 }
 
 function buildFieldColumn(
@@ -128,13 +139,14 @@ function buildFieldColumn(
 }
 
 /**
- * 1 on the logged days where the field equals the value, 0 on logged days with another value,
+ * 1 on the logged days where the field equals the value (or, for a multi-select, includes it), 0 on logged days with another value,
  * null when the field is empty that day (or the day has no log).
  */
 function buildValueColumn(
   field: MatrixField,
   value: string,
   days: (MatrixDayInput | undefined)[],
+  targetOnly: boolean,
 ): MatrixColumn {
   return {
     key: valueColumnKey(field.id, value),
@@ -143,13 +155,27 @@ function buildValueColumn(
     kind: 'binary',
     construct: effectiveConstruct(field),
     fieldId: field.id,
-    targetOnly: true,
+    ...(targetOnly && { targetOnly: true }),
     values: days.map((day) => {
       const raw = day?.fieldValues.get(field.id);
       if (raw === undefined || raw.trim() === '') return null;
+      if (isMultiSelectField(field)) {
+        return parseMultiSelectValue(raw).includes(value) ? 1 : 0;
+      }
       return raw === value ? 1 : 0;
     }),
   };
+}
+
+/** One yes/no column per option: 1 when picked that day, 0 on other logged days, null when empty. */
+function buildOptionColumns(
+  field: MatrixField,
+  days: (MatrixDayInput | undefined)[],
+): MatrixColumn[] {
+  if (!field.isActive || !isMultiSelectField(field)) return [];
+  return (field.optionsOrder ?? []).map((option) =>
+    buildValueColumn(field, option, days, false),
+  );
 }
 
 function buildValueColumns(
@@ -163,9 +189,12 @@ function buildValueColumns(
     const key = valueColumnKey(target.fieldId, target.value);
     const field = fields.find((candidate) => candidate.id === target.fieldId);
     if (seen.has(key) || !field?.isActive) continue;
-    if (field.fieldType !== FieldType.STRING) continue;
+    if (field.fieldType === FieldType.MULTI_SELECT) {
+      // Declared options already have their own column; only a stale value needs one here
+      if (field.optionsOrder?.includes(target.value)) continue;
+    } else if (field.fieldType !== FieldType.STRING) continue;
     seen.add(key);
-    columns.push(buildValueColumn(field, target.value, days));
+    columns.push(buildValueColumn(field, target.value, days, true));
   }
   return columns;
 }
@@ -286,6 +315,7 @@ export function buildDailyMatrix(
     ...fields
       .filter(isUsableField)
       .map((field) => buildFieldColumn(field, days)),
+    ...fields.flatMap((field) => buildOptionColumns(field, days)),
     ...buildValueColumns(days, fields, valueTargets),
     ...buildSignalColumns(days, context),
     ...buildMarkerColumns(days, context),

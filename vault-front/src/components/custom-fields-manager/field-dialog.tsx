@@ -61,6 +61,8 @@ interface FieldDialogProps {
   setFormData: React.Dispatch<React.SetStateAction<FieldFormData>>;
   onSubmit: (e: React.FormEvent) => void;
   submitting: boolean;
+  /** Présent quand le champ édité est un champ à choix qui peut passer en sélection multiple. */
+  onConvertToMultiSelect?: () => void;
 }
 
 export const FieldDialog: React.FC<FieldDialogProps> = ({
@@ -71,7 +73,12 @@ export const FieldDialog: React.FC<FieldDialogProps> = ({
   setFormData,
   onSubmit,
   submitting,
+  onConvertToMultiSelect,
 }) => {
+  const hasOptionList = formData.fieldType === FieldType.STRING || formData.fieldType === FieldType.MULTI_SELECT;
+  const missingMultiSelectOptions =
+    formData.fieldType === FieldType.MULTI_SELECT && !formData.optionsOrder.some((option) => option.value.trim() !== "");
+
   const handleAddOption = () => {
     setFormData((prev) => ({
       ...prev,
@@ -306,9 +313,27 @@ export const FieldDialog: React.FC<FieldDialogProps> = ({
               >
                 <MenuItem value={FieldType.NUMBER}>Nombre (ex: 75.5)</MenuItem>
                 <MenuItem value={FieldType.STRING}>Texte / Choix (ex: Très bien)</MenuItem>
+                <MenuItem value={FieldType.MULTI_SELECT}>Sélection multiple (ex: Stress, Fatigue)</MenuItem>
                 <MenuItem value={FieldType.BOOLEAN}>Oui / Non</MenuItem>
               </Select>
             </FormControl>
+
+            {formData.fieldType === FieldType.MULTI_SELECT && (
+              <Typography variant="caption" color="text.secondary" sx={{ mt: -1 }}>
+                Plusieurs options peuvent être cochées le même jour. Dans les analyses, chaque option compte comme un oui / non.
+              </Typography>
+            )}
+
+            {onConvertToMultiSelect && (
+              <Box sx={{ p: 1.5, borderRadius: 3, bgcolor: "action.hover", display: "flex", alignItems: "center", gap: 1.5, flexWrap: "wrap" }}>
+                <Typography variant="body2" sx={{ flex: 1, minWidth: 200 }}>
+                  Besoin de cocher plusieurs options le même jour ?
+                </Typography>
+                <Button size="small" variant="outlined" onClick={onConvertToMultiSelect} disabled={submitting}>
+                  Passer en sélection multiple
+                </Button>
+              </Box>
+            )}
 
             {formData.fieldType === FieldType.NUMBER && (
               <FormControl fullWidth>
@@ -374,7 +399,7 @@ export const FieldDialog: React.FC<FieldDialogProps> = ({
               </>
             )}
 
-            {formData.fieldType === FieldType.STRING && (
+            {hasOptionList && (
               <Box sx={{ mt: 1 }}>
                 <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mb: 2 }}>
                   <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
@@ -565,7 +590,7 @@ export const FieldDialog: React.FC<FieldDialogProps> = ({
         </DialogContent>
         <DialogActions sx={{ p: 3 }}>
           <Button onClick={onClose} disabled={submitting}>Annuler</Button>
-          <Button type="submit" variant="contained" disabled={submitting}>
+          <Button type="submit" variant="contained" disabled={submitting || missingMultiSelectOptions}>
             {submitting ? "Enregistrement..." : isEditing ? "Mettre à jour" : "Créer"}
           </Button>
         </DialogActions>

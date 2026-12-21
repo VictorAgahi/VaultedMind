@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { DailyLog } from '../../../health/domain/entities/daily-log.entity.js';
 import { CustomField } from '../../../health/domain/entities/custom-field.entity.js';
 import { FieldType } from '../../../health/domain/enums/field-type.enum.js';
+import { parseMultiSelectValue } from '../../../health/domain/services/multi-select-value.js';
 
 type SanitizedValueKind =
   | 'duration'
@@ -123,7 +124,10 @@ export class DataSanitizerService {
             summary.trend = `${change}%`;
           }
         }
-      } else if (field.fieldType === FieldType.STRING) {
+      } else if (
+        field.fieldType === FieldType.STRING ||
+        field.fieldType === FieldType.MULTI_SELECT
+      ) {
         summary.values = [...new Set(values)].slice(0, 5);
         summary.valueKind = 'categorical';
       } else if (field.fieldType === FieldType.BOOLEAN) {
@@ -256,6 +260,13 @@ export class DataSanitizerService {
     return formatter.format(parsedDate);
   }
 
+  /** A multi-select value is stored as a JSON array; the model reads "Stress, Insomnie". */
+  private formatRawValue(value: string, field: CustomField): string {
+    return field.fieldType === FieldType.MULTI_SELECT
+      ? parseMultiSelectValue(value).join(', ')
+      : value;
+  }
+
   private formatFieldValueWithSubValues(
     fieldValue: { value: string; subValues?: Record<string, string> },
     field: CustomField,
@@ -264,7 +275,7 @@ export class DataSanitizerService {
       !fieldValue.subValues ||
       Object.keys(fieldValue.subValues).length === 0
     ) {
-      return fieldValue.value;
+      return this.formatRawValue(fieldValue.value, field);
     }
 
     const subDetails = Object.entries(fieldValue.subValues)
@@ -277,6 +288,6 @@ export class DataSanitizerService {
       })
       .join(', ');
 
-    return `${fieldValue.value} (${subDetails})`;
+    return `${this.formatRawValue(fieldValue.value, field)} (${subDetails})`;
   }
 }

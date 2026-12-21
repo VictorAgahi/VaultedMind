@@ -30,6 +30,7 @@ import { LeversView } from "@/components/analytics/levers/levers-view";
 import { useAuth } from "@/context/auth-context";
 import { ChartContainer } from "@/components/analytics/chart-container";
 import { formatHourlyValue } from "@/utils/time-converter";
+import { parseMultiSelectValue } from "@/utils/multi-select";
 import { Fade, useMediaQuery } from "@mui/material";
 
 // ─── Date filter ─────────────────────────────────────────────────────────────
@@ -214,6 +215,10 @@ function filterLogsByDateFilter(
   return logs.filter((l) => (l._ts ?? 0) >= cutoff);
 }
 
+/** Champs dont on peut compter les valeurs : texte/choix, oui-non et sélection multiple (une option = un signal). */
+const isFrequencyField = (f: CustomField): boolean =>
+  f.fieldType === FieldType.STRING || f.fieldType === FieldType.BOOLEAN || f.fieldType === FieldType.MULTI_SELECT;
+
 interface UseAnalyticsReturn {
   state: AnalyticsState;
   dispatch: React.Dispatch<AnalyticsAction>;
@@ -263,7 +268,7 @@ const useAnalytics = (
       const strF = fieldsData.filter((f) => f.fieldType === FieldType.STRING || f.fieldType === FieldType.NUMBER);
       if (strF.length) defaults.selectedStringField = strF[0].id;
 
-      const freqF = fieldsData.filter((f) => f.fieldType === FieldType.STRING || f.fieldType === FieldType.BOOLEAN);
+      const freqF = fieldsData.filter((f) => isFrequencyField(f));
       if (freqF.length) defaults.selectedFreqField = freqF[0].id;
 
       if (fieldsData.length) defaults.advSelectedField = fieldsData[0].id;
@@ -343,7 +348,13 @@ const useAnalytics = (
     const counts: Record<string, number> = {};
     filteredLogs.forEach((log) => {
       const v = log.fieldValues?.find((fv) => fv.customFieldId === selectedFreqField)?.value;
-      if (v) counts[v] = (counts[v] || 0) + 1;
+      if (!v) return;
+      if (field.fieldType === FieldType.MULTI_SELECT) {
+        // Chaque option cochée compte pour un jour : les parts ne somment pas à 100 %.
+        parseMultiSelectValue(v).forEach((opt) => { counts[opt] = (counts[opt] || 0) + 1; });
+      } else {
+        counts[v] = (counts[v] || 0) + 1;
+      }
     });
 
     return Object.entries(counts).map(([name, count]) => ({
@@ -644,7 +655,7 @@ export default function AnalyticsClient() {
                     data={freqData}
                     selectedField={selectedFreqField}
                     setSelectedField={(id) => dispatch({ type: "SET_FIELD", key: "selectedFreqField", id })}
-                    stringAndBoolFields={fields.filter((f) => f.fieldType === FieldType.STRING || f.fieldType === FieldType.BOOLEAN)}
+                    stringAndBoolFields={fields.filter((f) => isFrequencyField(f))}
                     ChartContainer={ChartContainer}
                   />
                 </Grid>

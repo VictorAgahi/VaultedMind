@@ -17,6 +17,7 @@ import DeleteIcon from "@mui/icons-material/Delete";
 import { DailyLog, CustomField, FieldType } from "@/types";
 import { ClientOnlyDate } from "../ui/client-only-date";
 import { formatHourlyValue } from "@/utils/time-converter";
+import { formatMultiSelectValue } from "@/utils/multi-select";
 import AccessTimeIcon from "@mui/icons-material/AccessTime";
 import { NoteText } from "./note-text";
 
@@ -35,6 +36,8 @@ const getDisplayValue = (log: DailyLog, field: CustomField): string => {
     displayValue = fieldValue.value === "true" ? "Oui" : "Non";
   } else if (field.fieldType === FieldType.NUMBER && (field.optionsOrder || []).includes("isHourly")) {
     displayValue = formatHourlyValue(fieldValue.value);
+  } else if (field.fieldType === FieldType.MULTI_SELECT) {
+    displayValue = formatMultiSelectValue(fieldValue.value) || "-";
   } else {
     displayValue = fieldValue.value;
   }

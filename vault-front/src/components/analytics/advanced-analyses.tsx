@@ -38,6 +38,7 @@ import {
 import { ChartCard } from "./chart-card";
 import { axisTick, chartColors, chartTooltipProps } from "@/theme/chart-tokens";
 import { formatHourlyValue } from "@/utils/time-converter";
+import { expandMultiSelectFields, getOptionSignalValue, isOptionSignalId } from "@/utils/multi-select-signals";
 
 interface AdvancedAnalysesProps {
   fields: CustomField[];
@@ -89,6 +90,7 @@ const useAdvancedAnalyses = (
   }, [fields, logs]);
 
   const getAdvVal = React.useCallback((log: DailyLog, fieldId: string) => {
+    if (isOptionSignalId(fieldId)) return getOptionSignalValue(log, fieldId);
     const field = fields.find(f => f.id === fieldId);
     const fv = log.fieldValues?.find(v => v.customFieldId === fieldId);
     if (!field || !fv || fv.value === undefined || fv.value === null || fv.value === "-") return null;
@@ -348,13 +350,16 @@ const useAdvancedAnalyses = (
 };
 
 export const AdvancedAnalyses: React.FC<AdvancedAnalysesProps> = ({
-  fields,
+  fields: rawFields,
   logs,
-  activeAdvField,
+  activeAdvField: requestedAdvField,
   setAdvSelectedField,
   ChartContainer,
   menuProps
 }) => {
+  // Sélection multiple : une variable oui/non par option (un signal par option).
+  const fields = React.useMemo(() => expandMultiSelectFields(rawFields), [rawFields]);
+  const activeAdvField = fields.some(f => f.id === requestedAdvField) ? requestedAdvField : (fields[0]?.id ?? "");
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down("sm"));
 

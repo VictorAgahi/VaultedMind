@@ -92,6 +92,9 @@ export class UserModel extends BaseModel {
   @Column({ name: 'quick_checkin_field_id', type: 'uuid', nullable: true })
   quickCheckinFieldId?: string | null;
 
+  @Column({ name: 'multi_select_prompt_done', type: 'boolean', default: true })
+  multiSelectPromptDone!: boolean;
+
   @Column({ name: 'last_reminder_on', type: 'date', nullable: true })
   lastReminderOn?: string | null;
 

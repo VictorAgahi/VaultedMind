@@ -20,6 +20,7 @@ import { apiService } from "@/services/api.service";
 import { useAuth } from "@/context/auth-context";
 import { CustomField, DailyLog, FieldType } from "@/types";
 import { formatHourlyValue } from "@/utils/time-converter";
+import { formatMultiSelectValue, parseMultiSelectValue } from "@/utils/multi-select";
 import { localDateStr } from "@/utils/local-date";
 
 const PERIODS = [
@@ -34,6 +35,7 @@ const isHourly = (field: CustomField): boolean => (field.optionsOrder ?? []).inc
 const displayValue = (field: CustomField, raw: string | undefined): string => {
   if (raw === undefined || raw === "") return "";
   if (field.fieldType === FieldType.BOOLEAN) return raw === "true" ? "Oui" : "Non";
+  if (field.fieldType === FieldType.MULTI_SELECT) return formatMultiSelectValue(raw);
   if (isHourly(field)) return formatHourlyValue(raw);
   return raw.replace(".", ",");
 };
@@ -117,7 +119,9 @@ export function TherapistExport() {
       const fmt = (v: number) => (isHourly(field) ? formatHourlyValue(String(v)) : formatNumber(v));
       return { field, text: `moyenne ${fmt(avg)}, de ${fmt(Math.min(...nums))} à ${fmt(Math.max(...nums))} (${nums.length} jours)` };
     }
-    const counts = raw.reduce<Record<string, number>>((acc, v) => ({ ...acc, [v]: (acc[v] ?? 0) + 1 }), {});
+    // Sélection multiple : chaque option cochée compte pour un jour.
+    const values = field.fieldType === FieldType.MULTI_SELECT ? raw.flatMap(parseMultiSelectValue) : raw;
+    const counts = values.reduce<Record<string, number>>((acc, v) => ({ ...acc, [v]: (acc[v] ?? 0) + 1 }), {});
     const top = Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([v, c]) => `${v} (${c})`).join(", ");
     return { field, text: top || "Aucune valeur" };
   });

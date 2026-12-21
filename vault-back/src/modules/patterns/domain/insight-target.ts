@@ -50,6 +50,13 @@ function isOrderedString(field: TargetableField): boolean {
   );
 }
 
+function isValueTargetableType(field: TargetableField): boolean {
+  return (
+    field.fieldType === FieldType.STRING ||
+    field.fieldType === FieldType.MULTI_SELECT
+  );
+}
+
 /** Whether the field can be a target, with no value (a scale). */
 export function isScaleTargetableField(field: TargetableField): boolean {
   if (!field.isActive) return false;
@@ -62,7 +69,7 @@ export function isScaleTargetableField(field: TargetableField): boolean {
 export function isTargetableField(field: TargetableField): boolean {
   return (
     field.isActive &&
-    (isScaleTargetableField(field) || field.fieldType === FieldType.STRING)
+    (isScaleTargetableField(field) || isValueTargetableType(field))
   );
 }
 
@@ -79,7 +86,7 @@ function findTargetProblem(
       ? null
       : `Field ${target.fieldId} needs a value to be a target`;
   }
-  if (field.fieldType !== FieldType.STRING) {
+  if (!isValueTargetableType(field)) {
     return `Field ${target.fieldId} cannot have a target value`;
   }
   if (target.value.trim() === '') {

@@ -16,6 +16,11 @@ export const AUTOFILL_FREE_TEXT_MAX_LENGTH = 100;
 
 export type AutofillJsonSchemaProperty =
   | { type: 'string'; enum: string[]; description: string }
+  | {
+      type: 'array';
+      items: { type: 'string'; enum: string[] };
+      description: string;
+    }
   | { type: 'string'; description: string }
   | { type: 'number'; description: string }
   | { type: 'boolean'; description: string };
@@ -80,6 +85,17 @@ function valueSchemaOf(field: AutofillSchemaField): AutofillJsonSchemaProperty {
     return {
       type: 'boolean',
       description: `${label}. true ou false seulement si l'auteur l'affirme ou le nie explicitement.`,
+    };
+  }
+  if (
+    field.fieldType === FieldType.MULTI_SELECT &&
+    field.optionsOrder &&
+    field.optionsOrder.length > 0
+  ) {
+    return {
+      type: 'array',
+      items: { type: 'string', enum: [...field.optionsOrder] },
+      description: `${label}. Choix possibles (plusieurs permis, seulement ceux que l'auteur énonce) : ${field.optionsOrder.join(' | ')}.`,
     };
   }
   if (field.optionsOrder && field.optionsOrder.length > 0) {

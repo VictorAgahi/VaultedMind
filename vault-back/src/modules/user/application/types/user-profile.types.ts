@@ -45,6 +45,7 @@ export interface UserPreferencesUpdate {
   trackedSubject?: TrackedSubject;
   customSignals?: CustomSignalInput[];
   insightTargets?: InsightTarget[];
+  multiSelectPromptDone?: true;
 }
 
 interface ExportedCustomField {

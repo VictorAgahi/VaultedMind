@@ -16,6 +16,7 @@ import { ChartContainer } from "@/components/analytics/chart-container";
 import { CustomField, DailyLog, FieldType } from "@/types";
 import { calculatePearsonCorrelation, getCorrelationColor } from "@/utils/math";
 import { formatHourlyValue } from "@/utils/time-converter";
+import { expandMultiSelectFields, getOptionSignalValue, isOptionSignalId } from "@/utils/multi-select-signals";
 
 import { CorrelationRanking, CorrelationLegend } from "./correlation-ranking";
 import { CorrelationMatrix } from "./correlation-matrix";
@@ -35,6 +36,7 @@ interface ActiveCellInfo {
 }
 
 const getVal = (log: DailyLog, fieldId: string, fields: CustomField[], mappings: Record<string, Record<string, number>>) => {
+  if (isOptionSignalId(fieldId)) return getOptionSignalValue(log, fieldId);
   const field = fields.find(f => f.id === fieldId);
   const fv = log.fieldValues?.find(v => v.customFieldId === fieldId);
   if (!field || !fv || fv.value === undefined || fv.value === null) return null;
@@ -72,15 +74,18 @@ export const CorrelationStudy: React.FC<CorrelationStudyProps> = ({ fields, logs
   const [selectedFieldA, setSelectedFieldA] = useState<string>("");
   const [selectedFieldB, setSelectedFieldB] = useState<string>("");
 
+  // Un champ à sélection multiple est remplacé par une variable oui/non par option.
+  const analysisFields = useMemo(() => expandMultiSelectFields(fields), [fields]);
+
   const measurableFields = useMemo(() => {
-    return fields.filter(f =>
+    return analysisFields.filter(f =>
       f.isActive && (
         f.fieldType === FieldType.NUMBER ||
         f.fieldType === FieldType.BOOLEAN ||
         f.fieldType === FieldType.STRING
       )
     );
-  }, [fields]);
+  }, [analysisFields]);
 
   const activeFieldA = selectedFieldA || (measurableFields[0]?.id ?? "");
   const activeFieldB = selectedFieldB || (measurableFields[1]?.id ?? "");
@@ -112,8 +117,8 @@ export const CorrelationStudy: React.FC<CorrelationStudyProps> = ({ fields, logs
     measurableFields.forEach((fa) => {
       measurableFields.forEach((fb) => {
         const pairs = logs.reduce<[number, number][]>((acc, log) => {
-          const va = getVal(log, fa.id, fields, fieldMappings);
-          const vb = getVal(log, fb.id, fields, fieldMappings);
+          const va = getVal(log, fa.id, analysisFields, fieldMappings);
+          const vb = getVal(log, fb.id, analysisFields, fieldMappings);
           if (va !== null && vb !== null) acc.push([va, vb]);
           return acc;
         }, []);
@@ -131,25 +136,25 @@ export const CorrelationStudy: React.FC<CorrelationStudyProps> = ({ fields, logs
       });
     });
     return data;
-  }, [measurableFields, logs, fields, fieldMappings]);
+  }, [measurableFields, logs, analysisFields, fieldMappings]);
 
   const scatterData = useMemo(() => {
     if (!activeFieldA || !activeFieldB) return [];
     return logs.reduce<{ x: number, y: number, date: string }[]>((acc, log) => {
-      const va = getVal(log, activeFieldA, fields, fieldMappings);
-      const vb = getVal(log, activeFieldB, fields, fieldMappings);
+      const va = getVal(log, activeFieldA, analysisFields, fieldMappings);
+      const vb = getVal(log, activeFieldB, analysisFields, fieldMappings);
       if (va !== null && vb !== null) {
         acc.push({ x: va, y: vb, date: new Date(log.logDate).toLocaleDateString() });
       }
       return acc;
     }, []);
-  }, [activeFieldA, activeFieldB, logs, fields, fieldMappings]);
+  }, [activeFieldA, activeFieldB, logs, analysisFields, fieldMappings]);
 
   const temporalData = useMemo(() => {
     if (!activeFieldA || !activeFieldB) return [];
     return logs.map(log => {
-      const floatA = getVal(log, activeFieldA, fields, fieldMappings);
-      const floatB = getVal(log, activeFieldB, fields, fieldMappings);
+      const floatA = getVal(log, activeFieldA, analysisFields, fieldMappings);
+      const floatB = getVal(log, activeFieldB, analysisFields, fieldMappings);
       return {
         date: new Date(log.logDate).toLocaleDateString(),
         [activeFieldA]: floatA,
@@ -157,11 +162,11 @@ export const CorrelationStudy: React.FC<CorrelationStudyProps> = ({ fields, logs
         rawDate: log._ts ?? new Date(log.logDate).getTime()
       };
     }).sort((a, b) => a.rawDate - b.rawDate);
-  }, [activeFieldA, activeFieldB, logs, fields, fieldMappings]);
+  }, [activeFieldA, activeFieldB, logs, analysisFields, fieldMappings]);
 
   const formatVal = useCallback((val: number | string | null, fieldId: string) => {
     if (val === null) return "-";
-    const field = fields.find(f => f.id === fieldId);
+    const field = analysisFields.find(f => f.id === fieldId);
     if (!field) return val;
     if (field.fieldType === FieldType.BOOLEAN) return Number(val) === 1 ? "Oui" : "Non";
     if (field.fieldType === FieldType.NUMBER && (field.optionsOrder || []).includes("isHourly")) {
@@ -174,7 +179,7 @@ export const CorrelationStudy: React.FC<CorrelationStudyProps> = ({ fields, logs
       }
     }
     return val;
-  }, [fields, fieldMappings]);
+  }, [analysisFields, fieldMappings]);
 
   const currentCorrelation = useMemo(() => {
     if (scatterData.length === 0) return 0;
@@ -203,7 +208,7 @@ export const CorrelationStudy: React.FC<CorrelationStudyProps> = ({ fields, logs
             Pas assez de données pour l&apos;étude de corrélation
           </Typography>
           <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-            Il vous faut au moins 2 champs (Numérique, Booléen ou Texte) pour comparer les variables.
+            Il vous faut au moins 2 champs (Numérique, Booléen, Texte ou Sélection multiple) pour comparer les variables.
           </Typography>
         </Paper>
       </Box>

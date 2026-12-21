@@ -19,6 +19,7 @@ import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Cell, LabelList } 
 import { ChartCard, ChartEmpty } from "./chart-card";
 import { axisTick, chartColors, chartTooltipProps } from "@/theme/chart-tokens";
 import { formatHourlyValue } from "@/utils/time-converter";
+import { expandMultiSelectFields, getOptionSignalValue, isOptionSignalId } from "@/utils/multi-select-signals";
 
 interface HabitImpactStudyProps {
   fields: CustomField[];
@@ -27,10 +28,12 @@ interface HabitImpactStudyProps {
 }
 
 export const HabitImpactStudy: React.FC<HabitImpactStudyProps> = ({
-  fields,
+  fields: rawFields,
   logs,
   ChartContainer
 }) => {
+  // Sélection multiple : chaque option cochée est une habitude oui/non.
+  const fields = useMemo(() => expandMultiSelectFields(rawFields), [rawFields]);
 
   // Boolean fields represent habits
   const habitFields = useMemo(() => 
@@ -58,11 +61,17 @@ export const HabitImpactStudy: React.FC<HabitImpactStudyProps> = ({
     const withoutHabitValues: number[] = [];
 
     logs.forEach(log => {
-      const habitFv = log.fieldValues?.find(fv => fv.customFieldId === selectedHabitId);
       const metricFv = log.fieldValues?.find(fv => fv.customFieldId === selectedMetricId);
+      let hasHabit: boolean | null = null;
+      if (isOptionSignalId(selectedHabitId)) {
+        const optionValue = getOptionSignalValue(log, selectedHabitId);
+        hasHabit = optionValue === null ? null : optionValue === 1;
+      } else {
+        const habitFv = log.fieldValues?.find(fv => fv.customFieldId === selectedHabitId);
+        if (habitFv && habitFv.value) hasHabit = habitFv.value === "true";
+      }
 
-      if (habitFv && habitFv.value && metricFv && metricFv.value && metricFv.value !== "-") {
-        const hasHabit = habitFv.value === "true";
+      if (hasHabit !== null && metricFv && metricFv.value && metricFv.value !== "-") {
         const val = parseFloat(metricFv.value);
         if (!isNaN(val)) {
           if (hasHabit) {
@@ -106,7 +115,7 @@ export const HabitImpactStudy: React.FC<HabitImpactStudyProps> = ({
             Pas assez de données pour l&apos;étude d&apos;impact des habitudes
           </Typography>
           <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-            Il vous faut au moins 1 champ Booléen (Habitude) et 1 champ Numérique (Mesure) actif pour analyser les impacts.
+            Il vous faut au moins 1 champ Booléen ou Sélection multiple (Habitude) et 1 champ Numérique (Mesure) actif pour analyser les impacts.
           </Typography>
         </Paper>
       </Box>

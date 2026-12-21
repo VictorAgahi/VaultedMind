@@ -237,3 +237,51 @@ describe('clock time fields', () => {
     expect(validateAutofillValue(bedtime, -1)).toBeNull();
   });
 });
+
+describe('multi-select fields', () => {
+  const symptoms: AutofillSchemaField = {
+    id: 'symptoms',
+    name: 'Symptomes',
+    fieldType: FieldType.MULTI_SELECT,
+    optionsOrder: ['Stress', 'Insomnie'],
+  };
+
+  it('should keep only declared options and serialize them as a JSON array', () => {
+    // Arrange
+    const value = ['Stress', 'Inconnu', 'Insomnie'];
+
+    // Act
+    const result = validateAutofillValue(symptoms, value);
+
+    // Assert
+    expect(result).toBe('["Stress","Insomnie"]');
+  });
+
+  it('should reject a list without any declared option and a non-list value', () => {
+    // Act
+    const none = validateAutofillValue(symptoms, ['Inconnu']);
+    const scalar = validateAutofillValue(symptoms, 'Stress');
+
+    // Assert
+    expect(none).toBeNull();
+    expect(scalar).toBeNull();
+  });
+
+  it('should read a list value from the model reply', () => {
+    // Arrange
+    const reply = JSON.stringify({
+      [autofillPropertyName('symptoms')]: {
+        value: ['Stress'],
+        quote: 'stressé',
+      },
+    });
+
+    // Act
+    const answers = parseAutofillReply(reply, [symptoms]);
+
+    // Assert
+    expect(answers).toEqual([
+      { fieldId: 'symptoms', value: ['Stress'], quote: 'stressé' },
+    ]);
+  });
+});

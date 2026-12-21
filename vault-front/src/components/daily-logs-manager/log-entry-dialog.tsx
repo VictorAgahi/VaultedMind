@@ -35,6 +35,7 @@ import { CustomField, DailyLog, FieldType } from "@/types";
 import { VoiceEntryPanel } from "./voice-entry-panel";
 import { HealthSyncButton } from "./health-sync-button";
 import { localDateStr } from "@/utils/local-date";
+import { parseMultiSelectValue, serializeMultiSelectValue } from "@/utils/multi-select";
 import type { AutofillFieldInfo, AutofillProposal } from "./use-voice-entry";
 
 interface StringFieldGridModalProps {
@@ -404,11 +405,12 @@ export const LogEntryDialog: React.FC<LogEntryDialogProps> = ({
       ...(historicalValues[field.id] || [])
     ]));
 
-    const renderMatchingSubFields = (f: CustomField, currentValue: string) => {
-      if (!f.subFields || f.subFields.length === 0 || !currentValue) return null;
+    const renderMatchingSubFields = (f: CustomField, currentValues: string[]) => {
+      const picked = currentValues.map((v) => v.trim().toLowerCase()).filter(Boolean);
+      if (!f.subFields || f.subFields.length === 0 || picked.length === 0) return null;
 
       const matchingSubFields = f.subFields.filter(
-        (sf) => sf.triggerValue.trim().toLowerCase() === currentValue.trim().toLowerCase()
+        (sf) => picked.includes(sf.triggerValue.trim().toLowerCase())
       );
 
       if (matchingSubFields.length === 0) return null;
@@ -506,7 +508,46 @@ export const LogEntryDialog: React.FC<LogEntryDialogProps> = ({
             fieldName={field.name}
             onSelect={(val) => onFieldValueChange(field.id, val)}
           />
-          {renderMatchingSubFields(field, value)}
+          {renderMatchingSubFields(field, [value])}
+        </Box>
+      );
+    }
+
+    if (field.fieldType === FieldType.MULTI_SELECT) {
+      const picked = parseMultiSelectValue(value);
+      const toggle = (option: string) => {
+        const next = picked.includes(option) ? picked.filter((p) => p !== option) : [...picked, option];
+        onFieldValueChange(field.id, serializeMultiSelectValue(options.filter((o) => next.includes(o))));
+      };
+      return (
+        <Box key={field.id} sx={{ mb: 2 }} role="group" aria-label={field.name}>
+          <Typography variant="subtitle2" sx={{ mb: 0.5 }}>{field.name}</Typography>
+          <Typography variant="caption" color="text.secondary" sx={{ display: "block", mb: 1 }}>
+            Plusieurs choix possibles
+          </Typography>
+          <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1 }}>
+            {options.map((option) => {
+              const isSelected = picked.includes(option);
+              return (
+                <Chip
+                  key={option}
+                  label={option}
+                  clickable
+                  aria-pressed={isSelected}
+                  color={isSelected ? "primary" : "default"}
+                  variant={isSelected ? "filled" : "outlined"}
+                  onClick={() => toggle(option)}
+                  sx={{
+                    minHeight: 36,
+                    fontWeight: isSelected ? 700 : 500,
+                    bgcolor: isSelected ? "primary.main" : "background.paper",
+                    borderColor: isSelected ? "primary.main" : "divider",
+                  }}
+                />
+              );
+            })}
+          </Box>
+          {renderMatchingSubFields(field, picked)}
         </Box>
       );
     }
@@ -537,7 +578,7 @@ export const LogEntryDialog: React.FC<LogEntryDialogProps> = ({
             />
           )}
         />
-        {renderMatchingSubFields(field, value)}
+        {renderMatchingSubFields(field, [value])}
       </Box>
     );
   };

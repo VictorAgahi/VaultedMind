@@ -197,5 +197,46 @@ describe('DataSanitizerService', () => {
         'Mauvais (Pourquoi ?: Insomnie)',
       );
     });
+
+    it('should render a multi-select value as a readable list', () => {
+      // Arrange
+      const field = new CustomField(
+        'field-multi-id',
+        'user-id',
+        'Symptomes',
+        FieldType.MULTI_SELECT,
+        true,
+        new Date(),
+        new Date(),
+        ['Stress', 'Insomnie'],
+      );
+      const log = new DailyLog(
+        'log-1',
+        'user-id',
+        new Date('2026-06-10'),
+        new Date(),
+        new Date(),
+        undefined,
+        [
+          new FieldValue(
+            'val-1',
+            'log-1',
+            'field-multi-id',
+            '["Stress","Insomnie"]',
+            new Date(),
+            new Date(),
+          ),
+        ],
+      );
+
+      // Act
+      const result = service.sanitizeLogsForAI([log], [field]);
+
+      // Assert
+      expect(result.dailyEntries[0].fieldValues[0].value).toBe(
+        'Stress, Insomnie',
+      );
+      expect(result.fieldSummaries[0].values).toEqual(['Stress, Insomnie']);
+    });
   });
 });

@@ -13,6 +13,7 @@ import PWAHandler from "@/components/pwa-handler";
 import { ThemeColorSync } from "@/components/theme-color-sync";
 import { AppLockGate } from "@/components/app-lock/app-lock-gate";
 import { AIChatBot } from "@/components/ai-insights/ai-chatbot";
+import { MultiSelectUpgradePrompt } from "@/components/multi-select-upgrade/multi-select-upgrade-prompt";
 import Script from "next/script";
 
 const bodyFont = Atkinson_Hyperlegible_Next({
@@ -182,6 +183,7 @@ export default function RootLayout({
                 <Footer />
                 <BottomNav />
                 <AIChatBot />
+                <MultiSelectUpgradePrompt />
                 <AppLockGate />
               </Box>
             </AuthProvider>

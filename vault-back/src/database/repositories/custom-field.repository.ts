@@ -14,12 +14,20 @@ import {
   CustomField,
 } from '../../modules/health/domain/entities/custom-field.entity.js';
 import { CustomFieldMapper } from '../mappers/custom-field.mapper.js';
+import { FieldValueModel } from '../models/field-value.model.js';
+import { EncryptionService } from '../../common/security/encryption.service.js';
+import { FieldType } from '../../modules/health/domain/enums/field-type.enum.js';
+import {
+  parseMultiSelectValue,
+  serializeMultiSelectValue,
+} from '../../modules/health/domain/services/multi-select-value.js';
 
 @Injectable()
 export class CustomFieldRepository extends AbstractBaseRepository<CustomFieldModel> {
   constructor(
     @InjectRepository(CustomFieldModel)
     customFieldRepository: Repository<CustomFieldModel>,
+    private readonly encryptionService: EncryptionService,
   ) {
     super(customFieldRepository);
   }
@@ -83,6 +91,32 @@ export class CustomFieldRepository extends AbstractBaseRepository<CustomFieldMod
     constructNameHash: string,
   ): Promise<void> {
     await this.repository.update(id, { construct, constructNameHash });
+  }
+
+  /**
+   * Turns a choice field into a multi-select one in a single transaction: the type changes
+   * and every stored value becomes a list holding that value. Returns the values rewritten.
+   */
+  async convertToMultiSelect(id: string): Promise<number> {
+    return this.repository.manager.transaction(
+      async (manager): Promise<number> => {
+        const values = manager.getRepository(FieldValueModel);
+        const stored = await values.find({ where: { customFieldId: id } });
+        for (const row of stored) {
+          const plain = this.encryptionService.decrypt(row.value);
+          const converted = serializeMultiSelectValue(
+            parseMultiSelectValue(plain),
+          );
+          await values.update(row.id, {
+            value: this.encryptionService.encrypt(converted),
+          });
+        }
+        await manager
+          .getRepository(CustomFieldModel)
+          .update(id, { fieldType: FieldType.MULTI_SELECT });
+        return stored.length;
+      },
+    );
   }
 
   async deleteById(id: string): Promise<void> {

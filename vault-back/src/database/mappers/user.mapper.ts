@@ -52,6 +52,7 @@ export class UserMapper {
         insightTargets: model.insightTargets ?? [],
         patternObviousOverrides: model.patternObviousOverrides ?? {},
         lastReminderOn: model.lastReminderOn ?? undefined,
+        multiSelectPromptDone: model.multiSelectPromptDone ?? true,
       },
       {
         healthDataConsentAt: model.healthDataConsentAt ?? undefined,
@@ -143,6 +144,8 @@ export class UserMapper {
     model.quickCheckinFieldId = entity.preferences.quickCheckinFieldId ?? null;
     model.aiIncludeNotes = entity.preferences.aiIncludeNotes;
     model.insightsV2Enabled = entity.preferences.insightsV2Enabled;
+    model.multiSelectPromptDone =
+      entity.preferences.multiSelectPromptDone ?? true;
     const people = entity.preferences.people ?? [];
     const insightTargets = entity.preferences.insightTargets ?? [];
     model.peopleEncrypted =

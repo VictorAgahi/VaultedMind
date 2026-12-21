@@ -425,9 +425,9 @@ Exemple:
   {
     "type": "CREATE_FIELD",
     "name": "Cafés",
-    "fieldType": "NUMBER", // OBLIGATOIRE: "STRING", "NUMBER", "BOOLEAN" ou "DATE"
+    "fieldType": "NUMBER", // OBLIGATOIRE: "STRING", "NUMBER", "BOOLEAN", "DATE" ou "MULTI_SELECT" (plusieurs choix possibles par jour, avec "options")
     "category": "Alimentation",
-    "options": ["Espresso", "Filtre"], // Optionnel pour les champs STRING
+    "options": ["Espresso", "Filtre"], // Optionnel pour les champs STRING et MULTI_SELECT
     "reason": "Pour voir l'impact sur le sommeil"
   },
   {

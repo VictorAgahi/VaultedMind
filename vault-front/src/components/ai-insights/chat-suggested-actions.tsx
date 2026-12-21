@@ -15,6 +15,14 @@ import SendIcon from "@mui/icons-material/Send";
 import { apiService } from "@/services/api.service";
 import { SubFieldDefinition } from "@/types";
 
+const FIELD_TYPE_LABELS: Record<string, string> = {
+  STRING: "Texte / Choix",
+  NUMBER: "Nombre",
+  BOOLEAN: "Oui / Non",
+  DATE: "Date",
+  MULTI_SELECT: "Sélection multiple",
+};
+
 export interface ChatSuggestedAction {
   type: "CREATE_FIELD" | "DEACTIVATE_FIELD" | "UPDATE_CATEGORY";
   id?: string;
@@ -35,7 +43,8 @@ export function ChatSuggestedActionsList({ actions }: { actions: ChatSuggestedAc
       if (action.type === "CREATE_FIELD") {
         let cleanFieldType = (action.fieldType || "STRING").toUpperCase();
         if (cleanFieldType === "TEXT") cleanFieldType = "STRING";
-        if (!["STRING", "NUMBER", "BOOLEAN", "DATE"].includes(cleanFieldType)) {
+        if (cleanFieldType === "MULTISELECT") cleanFieldType = "MULTI_SELECT";
+        if (!["STRING", "NUMBER", "BOOLEAN", "DATE", "MULTI_SELECT"].includes(cleanFieldType)) {
           cleanFieldType = "STRING";
         }
         
@@ -116,7 +125,7 @@ export function ChatSuggestedActionsList({ actions }: { actions: ChatSuggestedAc
                 {selectedAction.action.type === "CREATE_FIELD" && (
                   <>
                     <Typography variant="body2">
-                      <strong>Type :</strong> {selectedAction.action.fieldType}
+                      <strong>Type :</strong> {FIELD_TYPE_LABELS[selectedAction.action.fieldType ?? ""] ?? selectedAction.action.fieldType}
                     </Typography>
                     {selectedAction.editedOptions && selectedAction.editedOptions.length > 0 && (
                       <Box sx={{ mt: 1 }}>

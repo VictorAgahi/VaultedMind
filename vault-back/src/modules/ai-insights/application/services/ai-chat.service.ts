@@ -172,9 +172,9 @@ Exemple de format :
   {
     "type": "CREATE_FIELD",
     "name": "Sommeil",
-    "fieldType": "STRING", // OBLIGATOIRE: "STRING", "NUMBER", "BOOLEAN" ou "DATE"
+    "fieldType": "STRING", // OBLIGATOIRE: "STRING", "NUMBER", "BOOLEAN", "DATE" ou "MULTI_SELECT" (plusieurs choix possibles par jour, avec "options")
     "category": "Sommeil",
-    "options": ["Excellent", "Bon", "Moyen", "Mauvais"], // Optionnel: suggère des valeurs par défaut pertinentes (pour les champs STRING)
+    "options": ["Excellent", "Bon", "Moyen", "Mauvais"], // Optionnel: suggère des valeurs par défaut pertinentes (pour les champs STRING et MULTI_SELECT)
     "subFields": [
       {
         "triggerValue": "Mauvais",

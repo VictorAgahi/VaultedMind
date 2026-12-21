@@ -139,6 +139,19 @@ describe('FieldConstructService', () => {
     expect(service.findFieldsToClassify(fields)).toEqual([]);
   });
 
+  it('should classify a multi-select field like a choice field', () => {
+    // Arrange
+    const symptoms = field('m', 'Symptomes', {
+      fieldType: FieldType.MULTI_SELECT,
+    });
+
+    // Act
+    const toClassify = service.findFieldsToClassify([symptoms]);
+
+    // Assert
+    expect(toClassify).toHaveLength(1);
+  });
+
   it('should do nothing when Jev is not configured', async () => {
     configured = false;
     expect(await service.classifyFields([field('f1', 'Humeur')])).toBe(0);

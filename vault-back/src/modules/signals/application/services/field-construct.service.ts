@@ -17,6 +17,7 @@ const CLASSIFIED_TYPES: FieldType[] = [
   FieldType.NUMBER,
   FieldType.BOOLEAN,
   FieldType.STRING,
+  FieldType.MULTI_SELECT,
 ];
 
 /**

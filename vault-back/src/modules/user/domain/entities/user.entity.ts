@@ -33,6 +33,8 @@ export interface UserPreferences {
   patternObviousOverrides: Record<string, boolean>;
   /** Local date ("YYYY-MM-DD") of the last reminder sent, to send at most one per day. */
   lastReminderOn?: string;
+  /** Whether the user already answered the one-time offer to turn choice fields into multi-select. */
+  multiSelectPromptDone: boolean;
 }
 
 /**
@@ -54,6 +56,7 @@ export const DEFAULT_USER_PREFERENCES: UserPreferences = {
   customSignals: [],
   insightTargets: [],
   patternObviousOverrides: {},
+  multiSelectPromptDone: true,
 };
 
 /**

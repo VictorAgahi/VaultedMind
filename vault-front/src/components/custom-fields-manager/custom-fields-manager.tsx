@@ -25,6 +25,8 @@ import {
   Tab
 } from "@mui/material";
 import AddIcon from "@mui/icons-material/Add";
+import { convertFieldToMultiSelect } from "@/services/custom-field-conversion";
+import { canBecomeMultiSelect } from "@/utils/multi-select";
 import EditIcon from "@mui/icons-material/Edit";
 import DeleteIcon from "@mui/icons-material/Delete";
 import GridViewIcon from "@mui/icons-material/GridView";
@@ -77,6 +79,7 @@ const FIELD_TYPE_LABELS: Record<string, string> = {
   [FieldType.BOOLEAN]: "Oui / Non",
   [FieldType.STRING]: "Texte",
   [FieldType.DATE]: "Date",
+  [FieldType.MULTI_SELECT]: "Sélection multiple",
 };
 
 export const CustomFieldsManager: React.FC = () => {
@@ -145,7 +148,7 @@ export const CustomFieldsManager: React.FC = () => {
       let optionsArray: string[] = [];
       let cleanedSubFields: SubFieldDefinition[] | undefined = undefined;
 
-      if (formData.fieldType === FieldType.STRING) {
+      if (formData.fieldType === FieldType.STRING || formData.fieldType === FieldType.MULTI_SELECT) {
         optionsArray = formData.optionsOrder.reduce<string[]>((acc, o) => {
           if (o.value.trim() !== "") acc.push(o.value);
           return acc;
@@ -206,6 +209,29 @@ export const CustomFieldsManager: React.FC = () => {
     } catch (err: unknown) {
       const error = err as AppError;
       dispatch({ type: "SET_ERROR", error: error.message || "Erreur lors de l'enregistrement" });
+    } finally {
+      dispatch({ type: "SET_SUBMITTING", submitting: false });
+    }
+  };
+
+  const editedField = dialog.isEditing ? fields.find((field) => field.id === dialog.id) : undefined;
+
+  const handleConvertToMultiSelect = async () => {
+    if (!editedField) return;
+    const confirmed = window.confirm(
+      `Passer « ${editedField.name} » en sélection multiple ? Vous pourrez cocher plusieurs options par jour, et chaque journée déjà saisie garde son option. Ce choix est définitif.`
+    );
+    if (!confirmed) return;
+    dispatch({ type: "SET_SUBMITTING", submitting: true });
+    try {
+      await convertFieldToMultiSelect(editedField.id);
+      dispatch({ type: "SET_LOADING", loading: true });
+      await fetchFields();
+      dispatch({ type: "CLOSE_DIALOG" });
+      window.dispatchEvent(new CustomEvent("vaultedmind:fields-updated"));
+    } catch (err) {
+      const error = err as AppError;
+      dispatch({ type: "SET_ERROR", error: error.message || "Impossible de passer le champ en sélection multiple" });
     } finally {
       dispatch({ type: "SET_SUBMITTING", submitting: false });
     }
@@ -385,6 +411,7 @@ export const CustomFieldsManager: React.FC = () => {
         }}
         onSubmit={handleSubmit}
         submitting={dialog.submitting}
+        onConvertToMultiSelect={editedField && canBecomeMultiSelect(editedField) ? handleConvertToMultiSelect : undefined}
       />
     </Paper>
   );

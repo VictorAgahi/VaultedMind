@@ -94,6 +94,18 @@ export class CustomFieldController {
     };
   }
 
+  @Post(':id/convert-to-multi-select')
+  async convertToMultiSelect(
+    @Param('id') id: string,
+    @Req() req: { user: AuthUser },
+  ): Promise<CustomFieldResponseDto> {
+    const field = await this.customFieldService.convertToMultiSelect(
+      id,
+      req.user.id,
+    );
+    return this.mapToResponse(field);
+  }
+
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
   async remove(

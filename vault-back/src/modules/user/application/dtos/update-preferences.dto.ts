@@ -160,6 +160,11 @@ export class UpdatePreferencesDto {
   @IsBoolean()
   insightsV2Enabled?: boolean;
 
+  /** Only true is meaningful: the one-time multi-select offer is never shown again. */
+  @IsOptional()
+  @IsIn([true])
+  multiSelectPromptDone?: true;
+
   @IsOptional()
   @IsArray()
   @ArrayMaxSize(PERSON_LIMITS.maxPeople)

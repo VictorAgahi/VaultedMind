@@ -44,6 +44,7 @@ import type { AutofillProposal } from "./use-voice-entry";
 import { LogTable } from "./log-table";
 import { localDateStr } from "@/utils/local-date";
 import { formatHealthValue, HEALTH_METRICS } from "@/utils/health-metrics";
+import { parseMultiSelectValue } from "@/utils/multi-select";
 import { HealthProposalsDialog } from "@/components/health-proposals/health-proposals-panel";
 import {
   clearHealthSyncPending,
@@ -602,7 +603,7 @@ const useDailyLogs = (): UseDailyLogsReturn => {
   const historicalValues = useMemo(() => {
     const map: Record<string, Set<string>> = {};
     fields.forEach(f => {
-      if (f.fieldType === FieldType.STRING && f.optionsOrder?.length) {
+      if ((f.fieldType === FieldType.STRING || f.fieldType === FieldType.MULTI_SELECT) && f.optionsOrder?.length) {
         map[f.id] = new Set(f.optionsOrder);
       }
     });
@@ -612,6 +613,8 @@ const useDailyLogs = (): UseDailyLogsReturn => {
         const field = fields.find(x => x.id === fv.customFieldId);
         if (field && field.fieldType === FieldType.NUMBER && (field.optionsOrder || []).includes("isHourly")) {
           map[fv.customFieldId].add(formatHourlyValue(fv.value));
+        } else if (field?.fieldType === FieldType.MULTI_SELECT) {
+          parseMultiSelectValue(fv.value).forEach((option) => map[fv.customFieldId].add(option));
         } else {
           map[fv.customFieldId].add(fv.value);
         }

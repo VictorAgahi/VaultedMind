@@ -16,6 +16,7 @@ const FIELD_TYPE_LABELS: Record<FieldType, string> = {
   [FieldType.BOOLEAN]: 'oui/non',
   [FieldType.STRING]: 'texte',
   [FieldType.DATE]: 'date',
+  [FieldType.MULTI_SELECT]: 'choix multiples',
 };
 
 function subjectRule(subject: TrackedSubject): string {
@@ -64,7 +65,7 @@ Règles strictes :
 - N'estime et n'interprète jamais un mot vague ("tard", "beaucoup", "un peu", "pas mal", "bien dormi") : value à null.
 - Ne déduis ni l'humeur, ni un ressenti, ni une qualité : seuls les faits énoncés comptent.
 - Les nombres dits en lettres peuvent être écrits en chiffres. Une durée explicite peut être convertie dans l'unité évidente du champ seulement si la conversion est sans ambiguïté ("six heures et demie" donne 6.5 pour un champ en heures) ; sinon value à null.
-- Pour un champ à choix, la valeur doit être exactement l'un des choix proposés et le récit doit le dire clairement ; sinon null.
+- Pour un champ à choix, la valeur doit être exactement l'un des choix proposés et le récit doit le dire clairement ; sinon null. Pour un champ à choix multiples, la valeur est la liste des seuls choix que le récit énonce clairement.
 - ${subjectRule(subject)}
 - Utilise exactement les noms de champs de la liste ci-dessous, sans en ajouter.
 

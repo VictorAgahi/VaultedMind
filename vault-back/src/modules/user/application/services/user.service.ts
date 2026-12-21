@@ -198,6 +198,7 @@ export class UserService {
         trackedSubject: user.preferences.trackedSubject,
         customSignals: user.preferences.customSignals.map(toCustomSignalInput),
         insightTargets: user.preferences.insightTargets,
+        multiSelectPromptDone: user.preferences.multiSelectPromptDone,
       },
       consents: {
         healthDataConsentAt: user.consents.healthDataConsentAt,

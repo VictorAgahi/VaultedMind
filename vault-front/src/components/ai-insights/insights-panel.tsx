@@ -260,7 +260,7 @@ export function MarkdownRenderer({ content }: { content: string }) {
 
 interface SuggestedField {
   name: string;
-  fieldType?: "STRING" | "NUMBER" | "BOOLEAN" | "DATE";
+  fieldType?: "STRING" | "NUMBER" | "BOOLEAN" | "DATE" | "MULTI_SELECT";
   category?: string;
   options?: string[];
   reason?: string;

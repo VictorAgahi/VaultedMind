@@ -7,6 +7,7 @@ import { CustomField } from '../../domain/entities/custom-field.entity.js';
 import { DailyLog } from '../../domain/entities/daily-log.entity.js';
 import { FieldValue } from '../../domain/entities/field-value.entity.js';
 import { FieldType } from '../../domain/enums/field-type.enum.js';
+import { parseImportedMultiSelect } from '../../domain/services/multi-select-import.js';
 import { BulkRowDto, BulkImportResponseDto } from '../dtos/bulk-import.dto.js';
 
 @Injectable()
@@ -156,11 +157,17 @@ export class BulkImportService {
             continue;
           }
 
+          const storedValue =
+            field.fieldType === FieldType.MULTI_SELECT
+              ? parseImportedMultiSelect(value, field.optionsOrder ?? [])
+              : value.trim();
+          if (storedValue === '') continue;
+
           const fieldValue = new FieldValue(
             uuidv4(),
             dailyLog.id,
             field.id,
-            value.trim(),
+            storedValue,
             new Date(),
             new Date(),
           );

@@ -13,9 +13,14 @@ const SCALE_VALUE = "";
 const isOrderedString = (field: CustomField): boolean =>
   field.fieldType === FieldType.STRING && (field.optionsOrder?.length ?? 0) > 0;
 
+const isMultiSelect = (field: CustomField): boolean => field.fieldType === FieldType.MULTI_SELECT;
+
 const isTargetable = (field: CustomField): boolean =>
   field.isActive &&
-  (field.fieldType === FieldType.NUMBER || field.fieldType === FieldType.BOOLEAN || field.fieldType === FieldType.STRING);
+  (field.fieldType === FieldType.NUMBER ||
+    field.fieldType === FieldType.BOOLEAN ||
+    field.fieldType === FieldType.STRING ||
+    isMultiSelect(field));
 
 const identityOf = (target: InsightTarget): string => `${target.fieldId}=${target.value ?? ""}`;
 
@@ -60,16 +65,36 @@ interface ValuePickerProps {
 const ValuePicker: React.FC<ValuePickerProps> = ({ field, value, onChange }) => {
   const [logged, setLogged] = React.useState<string[]>([]);
   const ordered = isOrderedString(field);
+  const multiple = isMultiSelect(field);
 
   React.useEffect(() => {
-    if (ordered) return;
+    if (ordered || multiple) return;
     const controller = new AbortController();
     apiService
       .get<{ values: string[] }>(`/insights/patterns/field-values?fieldId=${field.id}`, { signal: controller.signal })
       .then((data) => setLogged(data.values))
       .catch(() => undefined);
     return () => controller.abort();
-  }, [field.id, ordered]);
+  }, [field.id, ordered, multiple]);
+
+  // Sélection multiple : jamais une échelle, toujours une option précise parmi celles du champ.
+  if (multiple) {
+    return (
+      <TextField
+        select
+        size="small"
+        label="Option suivie"
+        required
+        value={value ?? ""}
+        onChange={(e) => onChange(e.target.value)}
+        helperText="L'option dont on cherche ce qui la fait varier."
+      >
+        {(field.optionsOrder ?? []).map((option) => (
+          <MenuItem key={option} value={option}>{option}</MenuItem>
+        ))}
+      </TextField>
+    );
+  }
 
   if (ordered) {
     return (
@@ -121,13 +146,15 @@ export const InsightTargetsEditor: React.FC<InsightTargetsEditorProps> = ({ init
     allFields.length > 0 && !fields.some((field) => field.id === fieldId);
   // Un champ texte peut revenir avec une autre valeur ; un nombre ou un oui/non une seule fois.
   const available = fields.filter(
-    (field) => field.fieldType === FieldType.STRING || !targets.some((target) => target.fieldId === field.id),
+    (field) => field.fieldType === FieldType.STRING || isMultiSelect(field) || !targets.some((target) => target.fieldId === field.id),
   );
   const unchanged = JSON.stringify(targets) === JSON.stringify(initial);
   const everyKnown = targets.every((target) => allFields.some((field) => field.id === target.fieldId));
   const needsValue = (target: InsightTarget): boolean => {
     const field = fieldOf(target.fieldId);
-    return !!field && field.fieldType === FieldType.STRING && !isOrderedString(field) && !(target.value ?? "").trim();
+    if (!field) return false;
+    const pickRequired = isMultiSelect(field) || (field.fieldType === FieldType.STRING && !isOrderedString(field));
+    return pickRequired && !(target.value ?? "").trim();
   };
   const hasMissingValue = targets.some(needsValue);
   const hasDuplicate = new Set(targets.map(identityOf)).size !== targets.length;
@@ -148,7 +175,7 @@ export const InsightTargetsEditor: React.FC<InsightTargetsEditorProps> = ({ init
 
   const addField = (fieldId: string) => {
     const field = fieldOf(fieldId);
-    const needsPick = !!field && field.fieldType === FieldType.STRING && !isOrderedString(field);
+    const needsPick = !!field && (isMultiSelect(field) || (field.fieldType === FieldType.STRING && !isOrderedString(field)));
     setTargets((current) => [
       ...current,
       needsPick ? { fieldId, direction: "NEUTRAL", value: "" } : { fieldId, direction: "HIGHER_IS_BETTER" },
@@ -160,7 +187,7 @@ export const InsightTargetsEditor: React.FC<InsightTargetsEditorProps> = ({ init
       <Box>
         <Typography variant="body2" sx={{ fontWeight: 700 }}>Ce que je veux comprendre</Typography>
         <Typography variant="caption" color="text.secondary">
-          Choisissez jusqu&apos;à {MAX_TARGETS} repères (humeur, sommeil, anxiété, une valeur précise d&apos;un champ texte...) et dites quel sens est le bon pour chacun, ou si vous voulez juste comprendre ce qui le fait varier. Les liens avec le reste de votre journal seront cherchés autour d&apos;eux.
+          Choisissez jusqu&apos;à {MAX_TARGETS} repères (humeur, sommeil, anxiété, une valeur précise d&apos;un champ texte, une option d&apos;une sélection multiple...) et dites quel sens est le bon pour chacun, ou si vous voulez juste comprendre ce qui le fait varier. Les liens avec le reste de votre journal seront cherchés autour d&apos;eux.
         </Typography>
       </Box>
       {targets.map((target, index) => {
@@ -183,7 +210,7 @@ export const InsightTargetsEditor: React.FC<InsightTargetsEditorProps> = ({ init
                 Ce champ n&apos;est plus actif : il est laissé de côté dans l&apos;analyse. Vous pouvez le retirer ou le réactiver dans vos champs.
               </Typography>
             )}
-            {field && field.fieldType === FieldType.STRING && (
+            {field && (field.fieldType === FieldType.STRING || isMultiSelect(field)) && (
               <ValuePicker field={field} value={target.value} onChange={(value) => setValue(index, value)} />
             )}
             <DirectionToggle target={target} onChange={(direction) => update(index, { direction })} />
@@ -192,7 +219,7 @@ export const InsightTargetsEditor: React.FC<InsightTargetsEditorProps> = ({ init
       })}
       {hasMissingValue && (
         <Typography variant="caption" color="text.secondary" role="status">
-          Choisissez une valeur pour chaque champ texte libre.
+          Choisissez une valeur ou une option pour chaque champ texte libre ou à sélection multiple.
         </Typography>
       )}
       {hasDuplicate && (

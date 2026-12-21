@@ -1,11 +1,12 @@
 import { FieldType } from '../enums/field-type.enum.js';
+import { serializeMultiSelectValue } from './multi-select-value.js';
 import {
   AUTOFILL_FREE_TEXT_MAX_LENGTH,
   autofillPropertyName,
   type AutofillSchemaField,
 } from './autofill-schema.js';
 
-export type AutofillValue = string | number | boolean;
+export type AutofillValue = string | number | boolean | string[];
 
 /** What the model returned for one field: a value and the words that state it. */
 export interface RawAutofillAnswer {
@@ -16,7 +17,7 @@ export interface RawAutofillAnswer {
 
 export interface AutofillProposal {
   fieldId: string;
-  /** Serialized the way the entry form stores it: a number, "true"/"false" or the text. */
+  /** Serialized the way the entry form stores it: a number, "true"/"false", the text or a JSON array. */
   value: string;
   quote: string;
 }
@@ -66,6 +67,12 @@ export function validateAutofillValue(
   }
   if (field.fieldType === FieldType.BOOLEAN) {
     return typeof value === 'boolean' ? String(value) : null;
+  }
+  if (field.fieldType === FieldType.MULTI_SELECT) {
+    if (!Array.isArray(value)) return null;
+    const options = field.optionsOrder ?? [];
+    const picked = value.filter((option) => options.includes(option.trim()));
+    return picked.length > 0 ? serializeMultiSelectValue(picked) : null;
   }
   if (field.fieldType === FieldType.STRING) {
     if (typeof value !== 'string') return null;
@@ -134,9 +141,11 @@ export function parseAutofillReply(
       typeof value === 'string' ||
       typeof value === 'number' ||
       typeof value === 'boolean';
+    const isList =
+      Array.isArray(value) && value.every((item) => typeof item === 'string');
     answers.push({
       fieldId: field.id,
-      value: isScalar ? value : null,
+      value: isScalar || isList ? (value ?? null) : null,
       quote: typeof entry.quote === 'string' ? entry.quote : null,
     });
   }

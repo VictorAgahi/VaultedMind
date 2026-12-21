@@ -5,6 +5,8 @@ import {
   Injectable,
   Logger,
 } from '@nestjs/common';
+import { FieldType } from '../../../health/domain/enums/field-type.enum.js';
+import { parseMultiSelectValue } from '../../../health/domain/services/multi-select-value.js';
 import { UserRepository } from '../../../../database/repositories/user.repository.js';
 import { DailyLogRepository } from '../../../../database/repositories/daily-log.repository.js';
 import { CustomFieldRepository } from '../../../../database/repositories/custom-field.repository.js';
@@ -125,13 +127,18 @@ export class PatternsService {
       this.dailyLogRepository.findByUserId(userId),
       this.customFieldRepository.findByUserId(userId),
     ]);
-    if (!fields.some((field) => field.id === fieldId)) return [];
+    const field = fields.find((candidate) => candidate.id === fieldId);
+    if (!field) return [];
+    const isMultiSelect = field.fieldType === FieldType.MULTI_SELECT;
     const counts = new Map<string, number>();
     for (const log of logs) {
       for (const value of log.fieldValues ?? []) {
         const text = value.value?.trim();
         if (value.customFieldId !== fieldId || !text) continue;
-        counts.set(text, (counts.get(text) ?? 0) + 1);
+        const choices = isMultiSelect ? parseMultiSelectValue(text) : [text];
+        for (const choice of choices) {
+          counts.set(choice, (counts.get(choice) ?? 0) + 1);
+        }
       }
     }
     return [...counts.entries()]

@@ -347,3 +347,117 @@ describe('CustomFieldService Apple Health mapping', () => {
     });
   });
 });
+
+describe('CustomFieldService multi-select conversion', () => {
+  function choiceField(
+    fieldType: FieldType,
+    optionsOrder: string[] | undefined,
+  ): CustomField {
+    return new CustomField(
+      'field-1',
+      'user-1',
+      'Motif',
+      fieldType,
+      true,
+      new Date(),
+      new Date(),
+      optionsOrder,
+    );
+  }
+
+  function serviceFor(current: CustomField): {
+    service: CustomFieldService;
+    convertToMultiSelect: jest.Mock<(id: string) => Promise<number>>;
+    saveDomain: jest.Mock<(entity: CustomField) => Promise<CustomField>>;
+  } {
+    const converted = choiceField(FieldType.MULTI_SELECT, current.optionsOrder);
+    const findDomainById = jest
+      .fn<(id: string) => Promise<CustomField>>()
+      .mockResolvedValueOnce(current)
+      .mockResolvedValue(converted);
+    const convertToMultiSelect = jest
+      .fn<(id: string) => Promise<number>>()
+      .mockResolvedValue(3);
+    const saveDomain = jest
+      .fn<(entity: CustomField) => Promise<CustomField>>()
+      .mockImplementation((entity) => Promise.resolve(entity));
+    const service = new CustomFieldService(
+      { findDomainById, convertToMultiSelect, saveDomain } as never,
+      {} as never,
+      {} as never,
+    );
+    return { service, convertToMultiSelect, saveDomain };
+  }
+
+  it('should convert a text field with options and return it as multi-select', async () => {
+    // Arrange
+    const { service, convertToMultiSelect } = serviceFor(
+      choiceField(FieldType.STRING, ['Stress', 'Fatigue']),
+    );
+
+    // Act
+    const result = await service.convertToMultiSelect('field-1', 'user-1');
+
+    // Assert
+    expect(convertToMultiSelect).toHaveBeenCalledWith('field-1');
+    expect(result.fieldType).toBe(FieldType.MULTI_SELECT);
+  });
+
+  it('should refuse a free text field without options', async () => {
+    // Arrange
+    const { service, convertToMultiSelect } = serviceFor(
+      choiceField(FieldType.STRING, undefined),
+    );
+
+    // Act
+    const conversion = service.convertToMultiSelect('field-1', 'user-1');
+
+    // Assert
+    await expect(conversion).rejects.toBeInstanceOf(BadRequestException);
+    expect(convertToMultiSelect).not.toHaveBeenCalled();
+  });
+
+  it('should refuse a number field even with the hourly marker', async () => {
+    // Arrange
+    const { service, convertToMultiSelect } = serviceFor(
+      choiceField(FieldType.NUMBER, ['isHourly']),
+    );
+
+    // Act
+    const conversion = service.convertToMultiSelect('field-1', 'user-1');
+
+    // Assert
+    await expect(conversion).rejects.toBeInstanceOf(BadRequestException);
+    expect(convertToMultiSelect).not.toHaveBeenCalled();
+  });
+
+  it('should leave a field that is already multi-select untouched', async () => {
+    // Arrange
+    const { service, convertToMultiSelect } = serviceFor(
+      choiceField(FieldType.MULTI_SELECT, ['Stress']),
+    );
+
+    // Act
+    const result = await service.convertToMultiSelect('field-1', 'user-1');
+
+    // Assert
+    expect(result.fieldType).toBe(FieldType.MULTI_SELECT);
+    expect(convertToMultiSelect).not.toHaveBeenCalled();
+  });
+
+  it('should refuse to create a multi-select field without options', async () => {
+    // Arrange
+    const { service, saveDomain } = serviceFor(
+      choiceField(FieldType.STRING, []),
+    );
+
+    // Act
+    const creation = service.createField(
+      choiceField(FieldType.MULTI_SELECT, ['  ']),
+    );
+
+    // Assert
+    await expect(creation).rejects.toBeInstanceOf(BadRequestException);
+    expect(saveDomain).not.toHaveBeenCalled();
+  });
+});
