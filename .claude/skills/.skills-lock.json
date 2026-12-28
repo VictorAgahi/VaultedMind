@@ -1,0 +1,14 @@
+{
+  "conventions": "2b53fc31c1b7fa51ed7a8504715de6a45db17560c5c50ee7f4ad29a7ad9b6c4a",
+  "correct": "5e3d455b53178237f21a5f62e5d3214785b57fb30acef7b40fe57583bb8e0362",
+  "diagnosing-bugs": "75939075153cc34fd61d85e95c8625f35be5d8dfec0da3fda530186143a83713",
+  "gha-security-review": "9e66aee8f0bd94837f34e6a0fb82d7b7987922009308097a1597a0a73acfa009",
+  "learn": "42d1ed05d7660d06477e62b9800cd0359cc997ccde7c65f22963aae023eb2b43",
+  "okf-bundle": "84ed7a1649e492b1d3dc69b3e0216fe18e51f8f5f8c0b14be1bc4d11d87f018e",
+  "playbook": "048e088e1ddd203fe55014ba92c28f23e97873a341ade6c25c40242a2793d25c",
+  "principle-build-the-lever": "b4f6ae8d0f77d2942b33fa4b3b864ec46606e43e3e8999f1ab9f9d9884367670",
+  "repo-upkeep": "8b2d85d872d336111d05cf3f7e8f9bbd8734390fe94e09abe303bca0a0db22ca",
+  "secrets-hygiene": "1347b511eed7d174867c2e495b5b4344f6bc2a93db3b3675b03519febabf52b1",
+  "secure-dependencies": "32c06fadd8c864915b313396efd096a670cd1d8efaaa33bf88337265f7c481d4",
+  "supabase-postgres-best-practices": "67680d6c0daa481c858d4903ccf1c8d4a3a58ed4062c836daa092a45ff4455c6"
+}
