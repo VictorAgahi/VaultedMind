@@ -1,7 +1,12 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { TypeOrmModule, TypeOrmModuleOptions } from '@nestjs/typeorm';
+import { DataSourceOptions } from 'typeorm';
 import databaseConfig from './config/database.config.js';
+import {
+  createDataSource,
+  shouldRetryConnection,
+} from './database/create-data-source.js';
 import { DatabaseModule } from './database/database.module.js';
 import { SecurityModule } from './common/security/security.module.js';
 import { JwtModule } from '@nestjs/jwt';
@@ -35,7 +40,10 @@ import { APP_GUARD } from '@nestjs/core';
       useFactory: (configService: ConfigService): TypeOrmModuleOptions => ({
         ...(configService.get('database') as TypeOrmModuleOptions),
         autoLoadEntities: true,
+        toRetry: shouldRetryConnection,
       }),
+      dataSourceFactory: (options) =>
+        createDataSource(options as DataSourceOptions),
     }),
     JwtModule.registerAsync({
       inject: [ConfigService],

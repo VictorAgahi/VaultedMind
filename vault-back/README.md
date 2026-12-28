@@ -56,6 +56,22 @@ yarn migration:run
 yarn migration:revert
 ```
 
+#### In production: migrations run at startup
+The backend runs the pending migrations before it answers on `/health` (`src/database/create-data-source.ts`). Kamal
+only switches traffic once `/health` returns 200, so a failed migration makes the new container exit with an error and
+the previous release keeps serving. All pending migrations share one transaction: if one fails, none is kept.
+A migration already recorded in the `migrations` table (for example run by hand with the TypeORM CLI) is not run again.
+A Postgres advisory lock makes a second simultaneous start wait for the first.
+`DB_MIGRATIONS_RUN=false` disables this (tests, troubleshooting).
+
+**Rule: a migration must stay compatible with the previous release.** The old container keeps serving on the new schema
+during the deploy, and again after a rollback, which does not undo migrations.
+- Adding is fine: a table, a nullable column, or a `NOT NULL` column with a default.
+- Removing, renaming or tightening takes two deploys: first a release that no longer uses the old form, then the
+  migration in a later release.
+- Keep it short: Kamal gives up when `/health` is not up within its `deploy_timeout` (30 s by default), startup
+  included. Do long data rewrites outside the migration, or raise `deploy_timeout` in `proxmox-ops` for that deploy.
+
 ---
 
 ## Testing
