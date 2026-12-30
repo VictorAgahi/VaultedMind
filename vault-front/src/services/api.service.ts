@@ -1,4 +1,5 @@
 import { ApiError } from "@/types";
+import { reloadIfAccessExpired } from "./access";
 
 const isServer = typeof window === "undefined";
 const BACKEND_URL = isServer
@@ -72,6 +73,8 @@ class ApiService {
       if (typeof navigator !== "undefined" && !navigator.onLine) {
         throw { message: "Vous êtes hors ligne.", statusCode: 0 } as ApiError;
       }
+
+      await reloadIfAccessExpired();
 
       // Erreur réseau ou serveur injoignable : on remonte l'erreur à l'appelant sans déconnecter l'utilisateur.
       throw {
