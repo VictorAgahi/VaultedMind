@@ -40,6 +40,16 @@ export class DailyLogRepository extends AbstractBaseRepository<DailyLogModel> {
     return models.map((model) => DailyLogMapper.toDomain(model));
   }
 
+  /** When the user's journal last changed (saving a day always touches its log), or null when it is empty. */
+  async lastChangeAt(userId: string): Promise<Date | null> {
+    const log = await this.repository.findOne({
+      where: { userId },
+      order: { updatedAt: 'DESC' },
+      select: { id: true, updatedAt: true },
+    });
+    return log?.updatedAt ?? null;
+  }
+
   async hasLoggedOn(userId: string, localDate: string): Promise<boolean> {
     const count = await this.repository
       .createQueryBuilder('log')
