@@ -39,6 +39,8 @@ import {
 
 export const MAX_FIELD_VALUES = 30;
 export const RECOMPUTE_COOLDOWN_MS = 15 * 60 * 1000;
+/** Time without a journal change before the automatic recomputation. */
+export const PATTERNS_QUIET_MS = 5 * 60 * 1000;
 
 export interface NotComputedReport {
   status: 'not_computed';
@@ -164,8 +166,11 @@ export class PatternsService {
     return this.toView(userId, await this.compute(userId));
   }
 
-  /** Nightly run for every user eligible to the advanced analysis. */
-  async computeForEligibleUsers(): Promise<{
+  /**
+   * Recomputes the report of every eligible user whose journal changed since the last one, once they have stopped
+   * writing. There is no fixed hour: the server sleeps when nobody uses the app.
+   */
+  async computeForEligibleUsers(now: Date = new Date()): Promise<{
     computed: number;
     failed: number;
   }> {
@@ -174,6 +179,7 @@ export class PatternsService {
     let failed = 0;
     for (const user of users.filter((candidate) => candidate.canCleanNotes())) {
       try {
+        if (!(await this.isReportDue(user.id, now))) continue;
         await this.compute(user.id);
         computed++;
       } catch (error) {
@@ -185,6 +191,14 @@ export class PatternsService {
       }
     }
     return { computed, failed };
+  }
+
+  private async isReportDue(userId: string, now: Date): Promise<boolean> {
+    const changedAt = await this.dailyLogRepository.lastChangeAt(userId);
+    if (!changedAt) return false;
+    if (now.getTime() - changedAt.getTime() < PATTERNS_QUIET_MS) return false;
+    const stored = await this.patternReportRepository.findByUserId(userId);
+    return !stored || stored.computedAt < changedAt;
   }
 
   async compute(userId: string): Promise<PatternReport> {
